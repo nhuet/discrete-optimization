@@ -171,11 +171,14 @@ class GenericSchedulingImplProblem(
             Default to no blocking constraints.
         same_unary_allocation: list of tasks subsets that must have same allocation
         incompatible_unary_allocation: list of tasks subsets that can not share same allocated unary resource
+        same_allocation_after_preemption: Flag telling whether the allocation must remain the same between subtasks of a given task
 
     """
 
     horizon: int
     durations_per_mode: dict[Task, dict[int, int]]
+    min_duration_per_subtask: dict[Task, int] = field(default_factory=dict)
+    nb_max_preemptions: dict[Task, int] = field(default_factory=dict)
     resource_consumptions: dict[
         Task, dict[int, dict[CumulativeResource | NonRenewableResource, int]]
     ] = field(default_factory=dict)
@@ -306,6 +309,7 @@ class GenericSchedulingImplProblem(
     list_ordered_routing_entities: list[OrderedRoutingEntity] = field(
         default_factory=list
     )
+    same_allocation_after_preemption: bool = False
 
     def __post_init__(self):
         self.update_problem()
@@ -369,6 +373,20 @@ class GenericSchedulingImplProblem(
             "There are duplicates in resources list, "
             "potentially because calendar and non-renewable resources intersect."
         )
+
+    @optional_override_implem
+    def get_nb_max_preemptions(self, task: Task) -> int:
+        try:
+            return self.nb_max_preemptions[task]
+        except KeyError:
+            return super().get_nb_max_preemptions(task)
+
+    @optional_override_implem
+    def get_min_duration_per_subtask(self, task: Task) -> int:
+        try:
+            return self.min_duration_per_subtask[task]
+        except KeyError:
+            return super().get_min_duration_per_subtask(task)
 
     @optional_override_implem
     def linear_constraints_presence_tasks(
@@ -1114,11 +1132,39 @@ class GenericSchedulingImplSolution(
         self.raw_sol = raw_sol
 
     def is_skill_used(
-        self, task: Task, unary_resource: UnaryResource, skill: Skill
+        self,
+        task: Task,
+        unary_resource: UnaryResource,
+        skill: Skill,
+        i_subtask: int = 0,
     ) -> bool:
         try:
-            return skill in self.raw_sol.task_variables[task].allocated[unary_resource]
-        except KeyError:
+            return (
+                skill
+                in self.raw_sol.task_variables[task]
+                .subtasks[i_subtask]
+                .allocated[unary_resource]
+            )
+        except (IndexError, KeyError):
+            return False
+
+    def get_subtasks_intervals(self, task: Task) -> list[tuple[int, int]]:
+        if task not in self.raw_sol.task_variables:
+            return []
+        return [
+            (subtask.start, subtask.end)
+            for subtask in self.raw_sol.task_variables[task].subtasks
+        ]
+
+    def is_allocated_to_subtask(
+        self, task: Task, unary_resource: UnaryResource, i_subtask: int = 0
+    ) -> bool:
+        try:
+            return (
+                unary_resource
+                in self.raw_sol.task_variables[task].subtasks[i_subtask].allocated
+            )
+        except (IndexError, KeyError):
             return False
 
     def get_end_time(self, task: Task) -> int | AbsentValue:
@@ -1141,10 +1187,11 @@ class GenericSchedulingImplSolution(
             return False
         return self.raw_sol.task_variables[task].is_present
 
-    def is_allocated(self, task: Task, unary_resource: UnaryResource) -> bool:
-        if task not in self.raw_sol.task_variables:
-            return False
-        return unary_resource in self.raw_sol.task_variables[task].allocated
+    def get_subtask_allocation(self, task: Task, i_subtask: int) -> set[UnaryResource]:
+        try:
+            return set(self.raw_sol.task_variables[task].subtasks[i_subtask].allocated)
+        except (IndexError, KeyError):
+            return set()
 
     def get_task_allocation(self, task: Task) -> set[UnaryResource]:
         if task not in self.raw_sol.task_variables:

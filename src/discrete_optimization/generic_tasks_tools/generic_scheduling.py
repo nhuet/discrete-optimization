@@ -10,6 +10,8 @@ from typing import Generic, Optional
 import wrapt
 
 from discrete_optimization.generic_tasks_tools.allocation import (
+    MultimodeAllocationProblem,
+    MultimodeAllocationSolution,
     UnaryResource,
 )
 from discrete_optimization.generic_tasks_tools.alternative_subproblems import (
@@ -93,6 +95,7 @@ class GenericSchedulingProblem(
     BatchingProblem[Task],
     ResourceBlockingProblem[Task, CumulativeResource, UnaryResource],
     ExclusionProblem[Task, ExclusionResource],
+    MultimodeAllocationProblem[Task, UnaryResource],
     SkillProblem[Task, UnaryResource, Skill, NonSkillCumulativeResource, UnaryResource],
     CalendarPreemptiveProblem[Task, CumulativeResource, UnaryResource],
     CumulativeResourceUsageByUnaryResourceProblem[
@@ -561,7 +564,9 @@ class GenericSchedulingProblem(
     def satisfy_partial(
         self,
         variable: "GenericSchedulingSolution",
+        *,
         duration: bool = True,
+        preemption: bool = True,
         calendar: bool = True,
         non_renewable_capacity: bool = True,
         precedence: bool = True,
@@ -587,6 +592,7 @@ class GenericSchedulingProblem(
         Args:
             variable:
             duration:
+            preemption:
             calendar:
             non_renewable_capacity:
             precedence:
@@ -612,6 +618,8 @@ class GenericSchedulingProblem(
             and (not optional_tasks or variable.check_present_tasks_relation())
             # duration consistency
             and (not duration or variable.check_duration_constraints())
+            # preemption
+            and (not preemption or variable.check_preemption())
             # calendar resources capacity violations (unary resources + skills + cumulative resources)
             and (
                 not calendar
@@ -719,6 +727,7 @@ class GenericSchedulingSolution(
     BatchingSolution[Task],
     ResourceBlockingSolution[Task, CumulativeResource, UnaryResource],
     ExclusionSolution[Task, ExclusionResource],
+    MultimodeAllocationSolution[Task, UnaryResource],
     SkillSolution[
         Task, UnaryResource, Skill, NonSkillCumulativeResource, UnaryResource
     ],
@@ -752,15 +761,21 @@ class GenericSchedulingSolution(
         ExclusionResource,
     ]
 
-    def get_calendar_resource_consumption(self, resource: Resource, task: Task) -> int:
+    def get_calendar_resource_consumption(
+        self, resource: Resource, task: Task, i_subtask: int = 0
+    ) -> int:
         """"""
         if self.problem.is_unary_resource(resource=resource):
             # unary resources: 0 (not allocated) or 1 (allocated)
-            return int(self.is_allocated(task=task, unary_resource=resource))
+            return int(
+                self.is_allocated_to_subtask(
+                    task=task, unary_resource=resource, i_subtask=i_subtask
+                )
+            )
         else:
             # cumulative resources
             return super().get_calendar_resource_consumption(
-                resource=resource, task=task
+                resource=resource, task=task, i_subtask=i_subtask
             )
 
     def compute_workload_dispersion(self) -> int:
