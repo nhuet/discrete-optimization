@@ -13,9 +13,9 @@ import numpy.typing as npt
 import wrapt
 
 from discrete_optimization.generic_tasks_tools.base import Task
-from discrete_optimization.generic_tasks_tools.scheduling import (
-    SchedulingProblem,
-    SchedulingSolution,
+from discrete_optimization.generic_tasks_tools.preemptive import (
+    SchedulingPreemptiveProblem,
+    SchedulingPreemptiveSolution,
 )
 
 logger = logging.getLogger(__name__)
@@ -23,7 +23,9 @@ logger = logging.getLogger(__name__)
 Resource = TypeVar("Resource", bound=Hashable)
 
 
-class CalendarResourceProblem(SchedulingProblem[Task], Generic[Task, Resource]):
+class CalendarResourceProblem(
+    SchedulingPreemptiveProblem[Task], Generic[Task, Resource]
+):
     """Base class for scheduling problems dealing with renewable resources whose availability depend on a calendar."""
 
     @property
@@ -174,7 +176,9 @@ class CalendarResourceProblem(SchedulingProblem[Task], Generic[Task, Resource]):
         }
 
 
-class CalendarResourceSolution(SchedulingSolution[Task], Generic[Task, Resource]):
+class CalendarResourceSolution(
+    SchedulingPreemptiveSolution[Task], Generic[Task, Resource]
+):
     problem: CalendarResourceProblem[Task, Resource]
 
     @abstractmethod
@@ -218,12 +222,12 @@ class CalendarResourceSolution(SchedulingSolution[Task], Generic[Task, Resource]
             resource: np.zeros(makespan, dtype=int) for resource in resources
         }
         for task in self.get_present_tasks():
-            start = self.get_start_time(task)
-            end = self.get_end_time(task)
-            for resource in resources:
-                resources_consumption[resource][start:end] += (
-                    self.get_calendar_resource_consumption(resource=resource, task=task)
-                )
+            for start, end in self.get_subtasks_intervals(task):
+                for resource in resources:
+                    conso = self.get_calendar_resource_consumption(
+                        resource=resource, task=task
+                    )
+                    resources_consumption[resource][start:end] += conso
         return resources_consumption
 
     def _check_calendar_resource_capacity_constraint_np(

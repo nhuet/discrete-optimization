@@ -150,6 +150,9 @@ class CalendarPreemptiveProblem(
         """
         Returns True if the task can calendar preempted
         To be implemented by subclasses.
+
+        Must be False if preemptible in the generic way (i.e. `self.is_preemptible(task)` is True)
+
         """
         return False
 
@@ -413,17 +416,19 @@ class CalendarPreemptiveSolution(
             resource: np.zeros(makespan, dtype=int) for resource in resources
         }
         for task in self.get_present_tasks():
-            start = self.get_start_time(task)
-            end = self.get_end_time(task)
             mode = self.get_mode(task)
             if task not in self.problem.get_all_tasks_calendar_preempted():
-                for resource in resources:
-                    resources_consumption[resource][start:end] += (
-                        self.get_calendar_resource_consumption(
-                            resource=resource, task=task
+                for start, end in self.get_subtasks_intervals(task):
+                    for resource in resources:
+                        resources_consumption[resource][start:end] += (
+                            self.get_calendar_resource_consumption(
+                                resource=resource, task=task
+                            )
                         )
-                    )
             else:
+                # calendar preemption => no regular preemption: only one subtask
+                start = self.get_start_time(task)
+                end = self.get_end_time(task)
                 mask = self.problem.calendar_preemption_data.get_binary_calendar(
                     task, mode
                 )

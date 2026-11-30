@@ -123,6 +123,7 @@ class GenericAllocationProblem(
 
         """
         duration = False
+        preemption = False
         calendar = False
         precedence = False
         time_lags = False
@@ -135,6 +136,7 @@ class GenericAllocationProblem(
             variable=variable,
             calendar=calendar,
             duration=duration,
+            preemption=preemption,
             non_renewable_capacity=non_renewable_capacity,
             skill=skill,
             allocation=allocation,

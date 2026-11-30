@@ -557,6 +557,7 @@ class GenericSchedulingProblem(
         self,
         variable: "GenericSchedulingSolution",
         duration: bool = True,
+        preemption: bool = True,
         calendar: bool = True,
         non_renewable_capacity: bool = True,
         precedence: bool = True,
@@ -582,6 +583,7 @@ class GenericSchedulingProblem(
         Args:
             variable:
             duration:
+            preemption:
             calendar:
             non_renewable_capacity:
             precedence:
@@ -607,6 +609,8 @@ class GenericSchedulingProblem(
             and (not optional_tasks or variable.check_present_tasks_relation())
             # duration consistency
             and (not duration or variable.check_duration_constraints())
+            # preemption
+            and (not preemption or variable.check_preemption())
             # calendar resources capacity violations (unary resources + skills + cumulative resources)
             and (
                 not calendar
