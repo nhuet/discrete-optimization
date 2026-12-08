@@ -196,18 +196,15 @@ class GenericSchedulingAutoCpSolver(
     # cp variables
     start_or_end_variables: dict[tuple[Task, StartOrEnd], LinearExpr]
     duration_variables: dict[Task, LinearExpr]
-    task_interval_variables = dict[Task, IntervalVar]
+    subtask_interval_variables = dict[tuple[Task, int], IntervalVar]
     modes_is_present: dict[Task, dict[int, LinearExpr]]
-    modes_intervals: dict[Task, dict[int, IntervalVar]]
-    modes_start_variables: dict[Task, dict[int, LinearExpr]]
-    allocation_is_present: dict[Task, dict[UnaryResource, LinearExpr]]
-    allocation_intervals: dict[Task, dict[UnaryResource, IntervalVar]]
-    skill_variables: dict[Task, dict[UnaryResource, dict[Skill, LinearExpr]]]
-    demand_variables: dict[Task, dict[AnyResource, LinearExpr]]
-    energy_variables: dict[Task, dict[AnyResource, LinearExpr]]
-    mode_cost_variables: dict[Task, LinearExpr]
+    modes_intervals: dict[tuple[Task, int, int], IntervalVar]
+    modes_start_variables: dict[tuple[Task, int, int], LinearExpr]
+    allocation_is_present: dict[tuple[Task, int, UnaryResource], LinearExpr]
+    allocation_intervals: dict[tuple[Task, int, UnaryResource], IntervalVar]
+    skill_variables: dict[tuple[Task, int, UnaryResource], dict[Skill, LinearExpr]]
+    energy_variables: dict[tuple[Task, AnyResource], LinearExpr]
     task_is_scheduled: dict[Task, LinearExpr]
-    unary_resource_cost_variables: dict[Task, dict[UnaryResource, LinearExpr]]
     all_used_variables: dict[AnyResource, LinearExpr]
     """Variables tracking whether a (unary, cumulative, or non-renewable) resource has been used at least once."""
     all_used_variables_created = False
@@ -427,21 +424,16 @@ class GenericSchedulingAutoCpSolver(
     def _reset_variables(self):
         """Forget about previous variables."""
         self.start_or_end_variables = {}
-        self.start_or_end_when_present_variables = {}
         self.duration_variables = {}
-        self.task_interval_variables = {}
+        self.subtask_interval_variables = {}
         self.task_is_scheduled = {}
         self.modes_is_present = {}
         self.modes_intervals = {}
         self.modes_start_variables = {}
-        self.demand_variables = {}
         self.energy_variables = {}
         self.allocation_is_present = {}
         self.allocation_intervals = {}
         self.skill_variables = {}
-        self.mode_cost_variables = {}
-        self.unary_resource_cost_variables = {}
-
         self.all_used_variables_created = False
         self.all_used_variables = {}
         self.resource_level_variables_created = False
@@ -1189,7 +1181,7 @@ class GenericSchedulingAutoCpSolver(
                 "You choose to skip scheduling via `no_scheduling` variable. "
                 "No task interval variable exists."
             )
-        if task not in self.task_interval_variables:
+        if task not in self.subtask_interval_variables:
             if not self.problem.is_task_in_nooverlap_constraint(task):
                 logger.warning(
                     f"Creating interval for task {task},"
@@ -1199,7 +1191,7 @@ class GenericSchedulingAutoCpSolver(
                     "Consider overriding/modifying `self.needs_task_intervals` property."
                 )
             self._create_on_the_fly_task_interval(task=task)
-        return self.task_interval_variables[task]
+        return self.subtask_interval_variables[task]
 
     def _create_on_the_fly_task_interval(self, task: Task) -> None:
         name = f"interval_{task}"
@@ -1207,7 +1199,7 @@ class GenericSchedulingAutoCpSolver(
         size = self.get_duration_variable(task=task, task_interval_will_exist=True)
         end = self.start_or_end_variables[task, StartOrEnd.END]
         if task in self.task_is_scheduled:
-            self.task_interval_variables[task] = self.create_interval_var(
+            self.subtask_interval_variables[task] = self.create_interval_var(
                 start=start,
                 duration=size,
                 presence=self.task_is_scheduled[task],
@@ -1215,7 +1207,7 @@ class GenericSchedulingAutoCpSolver(
                 name=name,
             )
         else:
-            self.task_interval_variables[task] = self.create_interval_var(
+            self.subtask_interval_variables[task] = self.create_interval_var(
                 start=start,
                 duration=size,
                 end=end,
