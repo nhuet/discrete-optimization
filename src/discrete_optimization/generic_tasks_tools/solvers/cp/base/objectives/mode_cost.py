@@ -20,5 +20,5 @@ class ModeCostModelerCp(ObjectiveModelerCp):
             self.solver.get_task_mode_is_present_variable(task, mode) * mode_cost
             for task in self.solver.problem.tasks_list
             for mode in self.solver.problem.get_task_modes(task)
-            if (mode_cost := self.objective_computer.mode_cost(task, mode)) != 0
+            if (mode_cost := self.objective_computer.get_mode_cost(task, mode)) != 0
         )

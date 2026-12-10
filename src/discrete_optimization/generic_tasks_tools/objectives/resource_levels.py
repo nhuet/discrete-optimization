@@ -2,6 +2,7 @@
 #  This source code is licensed under the MIT license found in the
 #  LICENSE file in the root directory of this source tree.
 import logging
+from dataclasses import dataclass
 from typing import Generic
 
 from discrete_optimization.generic_tasks_tools.allocation import UnaryResource
@@ -28,6 +29,7 @@ from discrete_optimization.generic_tasks_tools.objectives.objective_computer imp
 logger = logging.getLogger(__name__)
 
 
+@dataclass
 class CalendarRenewableResourceLevelObjectiveComputer(
     ObjectiveComputer[Task], Generic[Task, Resource]
 ):
@@ -56,20 +58,12 @@ class CalendarRenewableResourceLevelObjectiveComputer(
 
     """
 
-    problem: CalendarResourceProblem[Task, Resource]
+    problem: CalendarResourceProblem[Task, Resource] | None = None
+    weight_resource: dict[Resource, float | int] | None = None
 
     @staticmethod
     def get_objective_name() -> str:
         return Objective.CALENDAR_RESOURCES_LEVELS
-
-    def __init__(
-        self,
-        problem: CalendarResourceProblem[Task, Resource] | None = None,
-        weight_objective: float | int = 1,
-        weight_resource: dict[Resource, float | int] | None = None,
-    ):
-        self.weight_resource = weight_resource
-        super().__init__(problem, weight_objective)
 
     def set_problem(self, problem: TasksProblem[Task]):
         super().set_problem(problem)
@@ -102,6 +96,7 @@ class CalendarRenewableResourceLevelObjectiveComputer(
         )
 
 
+@dataclass
 class NonRenewableResourceLevelObjectiveComputer(
     ObjectiveComputer[Task], Generic[Task, NonRenewableResource, UnaryResource]
 ):
@@ -123,21 +118,14 @@ class NonRenewableResourceLevelObjectiveComputer(
 
     """
 
-    problem: NonRenewableResourceProblem[Task, NonRenewableResource, UnaryResource]
+    problem: (
+        NonRenewableResourceProblem[Task, NonRenewableResource, UnaryResource] | None
+    ) = None
+    weight_resource: dict[Resource, float | int] | None = None
 
     @staticmethod
     def get_objective_name() -> str:
         return Objective.NON_RENEWABLE_RESOURCES_LEVELS
-
-    def __init__(
-        self,
-        problem: NonRenewableResourceProblem[Task, Resource, UnaryResource]
-        | None = None,
-        weight_objective: float | int = 1,
-        weight_resource: dict[Resource, float | int] | None = None,
-    ):
-        self.weight_resource = weight_resource
-        super().__init__(problem, weight_objective)
 
     def set_problem(self, problem: TasksProblem[Task]):
         super().set_problem(problem)

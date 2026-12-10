@@ -1,6 +1,7 @@
 #  Copyright (c) 2026 AIRBUS and its affiliates.
 #  This source code is licensed under the MIT license found in the
 #  LICENSE file in the root directory of this source tree.
+from dataclasses import dataclass, field
 
 from discrete_optimization.generic_tasks_tools.base import TasksSolution
 from discrete_optimization.generic_tasks_tools.entities import SchedulingEntity
@@ -15,47 +16,25 @@ from discrete_optimization.generic_tasks_tools.scheduling import (
 )
 
 
+@dataclass
 class EarlinessTardinessComputer(ObjectiveComputer[Task]):
-    problem: SchedulingProblem[Task]
+    problem: SchedulingProblem[Task] | None = None
+    max_start_and_weight_for_tardiness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict)
+    max_end_and_weight_for_tardiness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict)
+    min_start_and_weight_for_earliness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict)
+    min_end_and_weight_for_earliness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict)
 
     @staticmethod
     def get_objective_name() -> str:
         return Objective.EARLINESS_TARDINESS
-
-    def __init__(
-        self,
-        problem: SchedulingProblem[Task] | None = None,
-        weight_objective: float | int = 1,
-        max_start_and_weight_for_tardiness: dict[
-            Task | SchedulingEntity, tuple[int | None, int | None]
-        ] = None,
-        max_end_and_weight_for_tardiness: dict[
-            Task | SchedulingEntity, tuple[int | None, int | None]
-        ] = None,
-        min_start_and_weight_for_earliness: dict[
-            Task | SchedulingEntity, tuple[int | None, int | None]
-        ] = None,
-        min_end_and_weight_for_earliness: dict[
-            Task | SchedulingEntity, tuple[int | None, int | None]
-        ] = None,
-    ):
-        super().__init__(problem, weight_objective)
-        if max_start_and_weight_for_tardiness is None:
-            self.max_start_and_weight_for_tardiness = {}
-        else:
-            self.max_start_and_weight_for_tardiness = max_start_and_weight_for_tardiness
-        if max_end_and_weight_for_tardiness is None:
-            self.max_end_and_weight_for_tardiness = {}
-        else:
-            self.max_end_and_weight_for_tardiness = max_end_and_weight_for_tardiness
-        if min_start_and_weight_for_earliness is None:
-            self.min_start_and_weight_for_earliness = {}
-        else:
-            self.min_start_and_weight_for_earliness = min_start_and_weight_for_earliness
-        if min_end_and_weight_for_earliness is None:
-            self.min_end_and_weight_for_earliness = {}
-        else:
-            self.min_end_and_weight_for_earliness = min_end_and_weight_for_earliness
 
     def get_max_start_for_tardiness(self, task: Task | SchedulingEntity) -> int | None:
         return self.max_start_and_weight_for_tardiness.get(task, (None, 0))[0]
@@ -240,48 +219,42 @@ class EarlinessTardinessComputer(ObjectiveComputer[Task]):
         )
 
 
+@dataclass
 class OnlyEarlinessComputer(EarlinessTardinessComputer):
-    def __init__(
-        self,
-        problem: SchedulingProblem[Task],
-        weight_objective: float | int = 1,
-        min_start_and_weight_for_earliness: dict[
-            Task | SchedulingEntity, tuple[int | None, int | None]
-        ] = None,
-        min_end_and_weight_for_earliness: dict[
-            Task | SchedulingEntity, tuple[int | None, int | None]
-        ] = None,
-    ):
-        super().__init__(
-            problem,
-            weight_objective,
-            min_start_and_weight_for_earliness=min_start_and_weight_for_earliness,
-            min_end_and_weight_for_earliness=min_end_and_weight_for_earliness,
-        )
+    min_start_and_weight_for_earliness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict)
+    min_end_and_weight_for_earliness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict)
+    # attributes removed from init
+    max_start_and_weight_for_tardiness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict, init=False)
+    max_end_and_weight_for_tardiness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict, init=False)
 
     @staticmethod
     def get_objective_name() -> Objective | str:
         return Objective.EARLINESS_ONLY
 
 
+@dataclass
 class OnlyTardinessComputer(EarlinessTardinessComputer):
-    def __init__(
-        self,
-        problem: SchedulingProblem[Task],
-        weight_objective: float | int = 1,
-        max_start_and_weight_for_tardiness: dict[
-            Task | SchedulingEntity, tuple[int | None, int | None]
-        ] = None,
-        max_end_and_weight_for_tardiness: dict[
-            Task | SchedulingEntity, tuple[int | None, int | None]
-        ] = None,
-    ):
-        super().__init__(
-            problem,
-            weight_objective,
-            max_start_and_weight_for_tardiness=max_start_and_weight_for_tardiness,
-            max_end_and_weight_for_tardiness=max_end_and_weight_for_tardiness,
-        )
+    max_start_and_weight_for_tardiness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict, init=False)
+    max_end_and_weight_for_tardiness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict, init=False)
+    # attributes removed from init
+    min_start_and_weight_for_earliness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict)
+    min_end_and_weight_for_earliness: dict[
+        Task | SchedulingEntity, tuple[int | None, int | None]
+    ] = field(default_factory=dict)
 
     @staticmethod
     def get_objective_name() -> Objective | str:

@@ -552,11 +552,11 @@ def test_problem(problem_wo_skills, caplog):
     mode_cost_computer: ModeCostComputer = problem.get_objective_computer(
         Objective.MODE_COST
     )[0]
-    mode_cost_computer._mode_cost = {"task-1": {0: 10, 1: 35}}
+    mode_cost_computer.mode_cost = {"task-1": {0: 10, 1: 35}}
     unary_cost_computer: AllocationCostComputerMultimode = (
         problem.get_objective_computer(Objective.ALLOCATION_COST)[1]
     )
-    unary_cost_computer._cost_allocation_resource_to_task_mode = {
+    unary_cost_computer.cost_allocation_resource_to_task_mode = {
         ("task-2", 0): {"worker1": 23, "worker2": 3}
     }
     d = problem.evaluate(sol)

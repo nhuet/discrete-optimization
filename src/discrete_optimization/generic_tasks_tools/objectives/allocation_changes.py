@@ -1,6 +1,7 @@
 #  Copyright (c) 2026 AIRBUS and its affiliates.
 #  This source code is licensed under the MIT license found in the
 #  LICENSE file in the root directory of this source tree.
+from dataclasses import dataclass, field
 from typing import Generic
 
 from discrete_optimization.generic_tasks_tools.allocation import (
@@ -17,34 +18,18 @@ from discrete_optimization.generic_tasks_tools.objectives.objective_computer imp
 
 # TODO : investigate, if not better to take into account via :
 #  self.problem.get_unary_resource_cost ... !
+@dataclass
 class AllocationSwitchObjectiveComputer(
     ObjectiveComputer[Task], Generic[Task, UnaryResource]
 ):
-    problem: AllocationProblem[Task, UnaryResource]
-    base_allocation_solution: AllocationSolution[Task, UnaryResource]
+    problem: AllocationProblem[Task, UnaryResource] | None
+    base_allocation_solution: AllocationSolution[Task, UnaryResource] | None = None
+    switch_on_cost: dict[Task, dict[UnaryResource, int]] = field(default_factory=dict)
+    switch_off_cost: dict[Task, dict[UnaryResource, int]] = field(default_factory=dict)
 
     @staticmethod
     def get_objective_name() -> str:
         return Objective.ALLOCATION_CHANGES
-
-    def __init__(
-        self,
-        problem: AllocationProblem[Task, UnaryResource],
-        base_allocation_solution: AllocationSolution[Task, UnaryResource] | None = None,
-        weight_objective: float | int = 1,
-        switch_on_cost: dict[Task, dict[UnaryResource, int]] | None = None,
-        switch_off_cost: dict[Task, dict[UnaryResource, int]] | None = None,
-    ):
-        super().__init__(problem, weight_objective)
-        self.base_allocation_solution = base_allocation_solution
-        if switch_on_cost is None:
-            self.switch_on_cost = {}
-        else:
-            self.switch_on_cost = switch_on_cost
-        if switch_off_cost is None:
-            self.switch_off_cost = {}
-        else:
-            self.switch_off_cost = switch_off_cost
 
     def set_base_allocation_solution(
         self, allocation_solution: AllocationSolution[Task, UnaryResource]

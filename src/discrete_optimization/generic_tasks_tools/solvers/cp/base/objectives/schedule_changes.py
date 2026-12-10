@@ -31,20 +31,20 @@ class ScheduleChangesModelerCp(ObjectiveModelerCp):
         tasks_of_interest = [
             t
             for t in common_tasks
-            if self.objective_computer.cost_any_shift(t) != 0
-            or self.objective_computer.cost_unit_deviation(t) != 0
+            if self.objective_computer.get_cost_any_shift(t) != 0
+            or self.objective_computer.get_cost_unit_deviation(t) != 0
         ]
         len_tasks_of_interest = len(tasks_of_interest)
         delta_starts = {t: None for t in tasks_of_interest}
         delta_starts_abs = {
             t: None
             for t in tasks_of_interest
-            if self.objective_computer.cost_unit_deviation(t) != 0
+            if self.objective_computer.get_cost_unit_deviation(t) != 0
         }
         is_shifted = {
             t: self.solver.create_bool_var(name=f"shifted_{t}")
             for t in tasks_of_interest
-            if self.objective_computer.cost_any_shift(t) != 0
+            if self.objective_computer.get_cost_any_shift(t) != 0
         }
         self.variables["is_shifted"] = is_shifted
         for i in range(len_tasks_of_interest):
@@ -80,13 +80,13 @@ class ScheduleChangesModelerCp(ObjectiveModelerCp):
         return self.solver.sum(
             [
                 self.variables["is_shifted"][tt]
-                * self.objective_computer.cost_any_shift(tt)
+                * self.objective_computer.get_cost_any_shift(tt)
                 for tt in self.variables["is_shifted"].keys()
             ]
         ) + self.solver.sum(
             [
                 self.variables["delta_starts_abs"][tt]
-                * self.objective_computer.cost_unit_deviation(tt)
+                * self.objective_computer.get_cost_unit_deviation(tt)
                 for tt in self.variables["delta_starts_abs"].keys()
             ]
         )

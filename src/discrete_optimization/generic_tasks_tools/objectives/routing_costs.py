@@ -1,6 +1,7 @@
 #  Copyright (c) 2026 AIRBUS and its affiliates.
 #  This source code is licensed under the MIT license found in the
 #  LICENSE file in the root directory of this source tree.
+from dataclasses import dataclass, field
 
 from discrete_optimization.generic_tasks_tools.generic_scheduling_utils import Objective
 from discrete_optimization.generic_tasks_tools.objectives.objective_computer import (
@@ -17,22 +18,12 @@ from discrete_optimization.generic_tasks_tools.scheduling import (
 )
 
 
+@dataclass
 class RoutingCostComputer(ObjectiveComputer[Task]):
     problem: RoutingProblem
-
-    def __init__(
-        self,
-        problem: RoutingProblem[Task] = None,
-        weight_objective: float | int = 1,
-        weight_per_routing_entities: dict[
-            RoutingEntity, dict[CumulDimensions, float | int]
-        ] = None,
-    ):
-        super().__init__(problem, weight_objective)
-        if weight_per_routing_entities is None:
-            self.weight_per_routing_entities = {}
-        else:
-            self.weight_per_routing_entities = weight_per_routing_entities
+    weight_per_routing_entities: dict[
+        RoutingEntity, dict[CumulDimensions, float | int]
+    ] = field(default_factory=dict)
 
     def compute_objective(self, solution: RoutingSolution) -> float | int:
         merged_val = 0
@@ -57,5 +48,5 @@ class RoutingCostComputer(ObjectiveComputer[Task]):
         return merged_val
 
     @staticmethod
-    def get_objective_name() -> Objective | str:
+    def get_objective_name() -> str:
         return Objective.ROUTING_COSTS

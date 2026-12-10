@@ -30,7 +30,7 @@ class AllocationCostModelerCp(ObjectiveModelerCp):
                 if (
                     (
                         cost
-                        := self.objective_computer.cost_allocation_resource_to_task(
+                        := self.objective_computer.get_cost_allocation_resource_to_task(
                             task=task, unary_resource=unary
                         )
                     )
@@ -52,7 +52,7 @@ class AllocationCostMultimodeModelerCp(ObjectiveModelerCp):
                         solver=self.solver,
                         name=f"unary_resource_cost_{task}_{unary_resource}",
                         mode2value={
-                            mode: self.objective_computer.cost_allocation_resource_to_task_mode(
+                            mode: self.objective_computer.get_cost_allocation_resource_to_task_mode(
                                 task=task, mode=mode, unary_resource=unary_resource
                             )
                             for mode in self.solver.problem.get_task_modes(task=task)

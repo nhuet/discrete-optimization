@@ -1,6 +1,7 @@
 #  Copyright (c) 2026 AIRBUS and its affiliates.
 #  This source code is licensed under the MIT license found in the
 #  LICENSE file in the root directory of this source tree.
+from dataclasses import dataclass
 from typing import Generic
 
 from discrete_optimization.generic_tasks_tools.allocation import (
@@ -15,8 +16,9 @@ from discrete_optimization.generic_tasks_tools.objectives.objective_computer imp
 )
 
 
+@dataclass
 class AllocatedTasksObjective(ObjectiveComputer[Task], Generic[Task, UnaryResource]):
-    problem: AllocationProblem[Task, UnaryResource]
+    problem: AllocationProblem[Task, UnaryResource] | None
 
     @staticmethod
     def get_objective_name() -> str:

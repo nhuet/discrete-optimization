@@ -1,6 +1,7 @@
 #  Copyright (c) 2026 AIRBUS and its affiliates.
 #  This source code is licensed under the MIT license found in the
 #  LICENSE file in the root directory of this source tree.
+from dataclasses import dataclass
 from typing import Generic
 
 from discrete_optimization.generic_tasks_tools.calendar_preemptive import (
@@ -16,24 +17,18 @@ from discrete_optimization.generic_tasks_tools.objectives.objective_computer imp
 )
 
 
+@dataclass
 class CalendarPreemptedComputer(
     ObjectiveComputer[Task], Generic[Task, CumulativeResource, OtherCalendarResource]
 ):
-    problem: CalendarPreemptiveProblem[Task, CumulativeResource, OtherCalendarResource]
+    problem: (
+        CalendarPreemptiveProblem[Task, CumulativeResource, OtherCalendarResource]
+        | None
+    ) = None
 
     @staticmethod
     def get_objective_name() -> str:
         return Objective.NB_CAL_PREEMPTED_TASKS
-
-    def __init__(
-        self,
-        problem: CalendarPreemptiveProblem[
-            Task, CumulativeResource, OtherCalendarResource
-        ]
-        | None = None,
-        weight_objective: float | int = 1,
-    ):
-        super().__init__(problem, weight_objective)
 
     def compute_objective(
         self,

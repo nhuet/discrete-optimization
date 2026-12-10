@@ -1,7 +1,8 @@
 #  Copyright (c) 2026 AIRBUS and its affiliates.
 #  This source code is licensed under the MIT license found in the
 #  LICENSE file in the root directory of this source tree.
-from typing import Generic, Hashable, TypeVar
+from dataclasses import dataclass, field
+from typing import Generic, Hashable
 
 from discrete_optimization.generic_tasks_tools.allocation import Task, UnaryResource
 from discrete_optimization.generic_tasks_tools.base import TasksProblem
@@ -18,9 +19,11 @@ from discrete_optimization.generic_tasks_tools.objectives.objective_computer imp
     ObjectiveComputer,
 )
 
-CUMUL_DIMENSIONS = TypeVar("CUMUL_DIMENSIONS", bound=Hashable)
+CumulDimensions = Hashable
+COUNT = "count"
 
 
+@dataclass
 class CumulCostComputer(
     ObjectiveComputer[Task],
     Generic[
@@ -32,47 +35,33 @@ class CumulCostComputer(
         ExclusionResource,
     ],
 ):
-    problem: GenericSchedulingProblem[
-        Task,
-        UnaryResource,
-        Skill,
-        NonSkillCumulativeResource,
-        NonRenewableResource,
-        ExclusionResource,
-    ]
+    problem: (
+        GenericSchedulingProblem[
+            Task,
+            UnaryResource,
+            Skill,
+            NonSkillCumulativeResource,
+            NonRenewableResource,
+            ExclusionResource,
+        ]
+        | None
+    ) = None
+    cumul_dimensions: list[CumulDimensions] = field(default_factory=lambda: [COUNT])
+    value_tasks: dict[CumulDimensions, dict[Task, float | int]] | None = None
+    value_tasks_per_mode: dict[CumulDimensions, dict[tuple[Task, int], float | int]] = (
+        field(default_factory=dict)
+    )
 
     @staticmethod
     def get_objective_name() -> str:
         return Objective.CUMUL_COST
 
-    def __init__(
-        self,
-        problem: GenericSchedulingProblem | None = None,
-        weight_objective: float | int = 1,
-        cumul_dimensions: list[CUMUL_DIMENSIONS] | None = None,
-        value_tasks: dict[CUMUL_DIMENSIONS, dict[Task, float | int]] | None = None,
-        value_tasks_per_mode: dict[
-            CUMUL_DIMENSIONS, dict[tuple[Task, int], float | int]
-        ]
-        | None = None,
-    ):
-        if cumul_dimensions is not None:
-            self.cumul_dimensions = cumul_dimensions
-        else:
-            self.cumul_dimensions = ["count"]
-        self.value_tasks = value_tasks  # default value in `set_problem()`
-        if value_tasks_per_mode is not None:
-            self.value_tasks_per_mode = value_tasks_per_mode
-        else:
-            self.value_tasks_per_mode = {}
-        super().__init__(problem, weight_objective)
-
     def set_problem(self, problem: TasksProblem[Task]):
         super().set_problem(problem)
         if self.value_tasks is None:
-            self.value_tasks = {"count": {t: 1 for t in self.problem.tasks_list}}
+            self.value_tasks = {COUNT: {t: 1 for t in self.problem.tasks_list}}
 
-    def depends_on_mode(self, dimension: CUMUL_DIMENSIONS, task: Task):
+    def depends_on_mode(self, dimension: CumulDimensions, task: Task):
         if dimension in self.value_tasks:
             if task in self.value_tasks[dimension]:
                 return False
@@ -89,7 +78,7 @@ class CumulCostComputer(
         return False
 
     def get_value_dimension_task_mode(
-        self, dimension: CUMUL_DIMENSIONS, task: Task, mode: int
+        self, dimension: CumulDimensions, task: Task, mode: int
     ):
         if dimension in self.value_tasks:
             if task in self.value_tasks[dimension]:
