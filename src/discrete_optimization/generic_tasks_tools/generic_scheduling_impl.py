@@ -18,7 +18,10 @@ from discrete_optimization.generic_tasks_tools.calendar_resource import (
     convert_availability_intervals_to_calendar,
     convert_calendar_to_availability_intervals,
 )
-from discrete_optimization.generic_tasks_tools.entities import SchedulingEntity
+from discrete_optimization.generic_tasks_tools.entities import (
+    SchedulingEntity,
+    VariableBatchEntity,
+)
 from discrete_optimization.generic_tasks_tools.enums import (
     AbsentValue,
     MinOrMax,
@@ -299,7 +302,7 @@ class GenericSchedulingImplProblem(
         tuple[SchedulingEntity, StartOrEnd], tuple[int | None, int | None]
     ] = field(default_factory=dict)
     # Batching: variable batch assignment with capacity, compatibility, setup constraints
-    batch_entities: list = field(default_factory=list)  # list[VariableBatchEntity]
+    batch_entities: list[VariableBatchEntity[Task]] = field(default_factory=list)
     task_to_batch_assignment: dict[Task, Hashable] = field(default_factory=dict)
     batching_data: BatchingData = field(default_factory=BatchingData)
     list_routing_entities: list[RoutingEntity] = field(default_factory=list)
