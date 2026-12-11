@@ -228,7 +228,10 @@ class GenericSchedulingProblem(
                     - max(
                         self.get_task_mode_duration(task=task, mode=mode)
                         for mode in self.get_task_modes(task)
-                    ),
+                    )
+                    # beware: in case of preemption, no more max duration!
+                    if not self.is_preemptible(task)
+                    else 0,
                 )
             else:
                 return max(  # best bound between:
@@ -316,7 +319,10 @@ class GenericSchedulingProblem(
                     + max(
                         self.get_task_mode_duration(task=task, mode=mode)
                         for mode in self.get_task_modes(task)
-                    ),
+                    )
+                    # beware: in case of preemption, no more max duration!
+                    if not self.is_preemptible(task)
+                    else horizon,
                 )
 
     def update_task_bounds(self) -> None:
@@ -344,6 +350,8 @@ class GenericSchedulingProblem(
             {task: (start_lower_bound, end_lower_bound, start_upper_bound, end_upper_bound)}
 
         """
+        if use_cpm and self.has_preemptible_tasks():
+            raise NotImplementedError("CPM not yet adapted for preemptible tasks.")
         if horizon is None:
             horizon = self.get_makespan_upper_bound()
         if use_cpm:
