@@ -338,12 +338,12 @@ class GenericSchedulingProblem(
                 #  - actual task min duration (if no preemption)
                 #  - and min duration per subtask
                 return min(
-                    self.get_min_duration(task),
+                    self.get_min_active_duration(task),
                     self.get_min_duration_per_subtask(task),
                 )
             else:
                 # no preemption
-                return self.get_min_duration(task)
+                return self.get_min_active_duration(task)
         else:
             # next subtasks: 0 if modeling absent subtask as 0-duration subtask
             return (
@@ -362,7 +362,7 @@ class GenericSchedulingProblem(
             i_subtask:
 
         """
-        return self.get_max_duration(task)
+        return self.get_max_active_duration(task)
 
     def get_min_duration_subtask_mode(
         self,
