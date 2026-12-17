@@ -26,6 +26,7 @@ from discrete_optimization.generic_tasks_tools.generic_scheduling_impl import (
 from discrete_optimization.generic_tasks_tools.generic_scheduling_utils import (
     Objective,
     RawSolution,
+    SubTaskVariable,
     TaskVariable,
 )
 from discrete_optimization.generic_tasks_tools.multimode import ModeConstraintType
@@ -44,6 +45,9 @@ from discrete_optimization.generic_tasks_tools.objectives.makespan import (
 )
 from discrete_optimization.generic_tasks_tools.objectives.mode_cost import (
     ModeCostComputer,
+)
+from discrete_optimization.generic_tasks_tools.objectives.preemptive import (
+    NbPreemptionsObjectiveComputer,
 )
 from discrete_optimization.generic_tasks_tools.objectives.resource_levels import (
     CalendarRenewableResourceLevelObjectiveComputer,
@@ -131,6 +135,7 @@ def test_auto(
         Objective.COST_ON_ALTERNATIVE_SUBPROBLEMS,
         Objective.WEIGHTED_SUM_START_OR_END,
         Objective.EARLINESS_TARDINESS,
+        Objective.NB_TASKS_SCHEDULED,
         Objective.EARLINESS_ONLY,
         Objective.TARDINESS_ONLY,
         Objective.WEIGHTED_NB_LATE_TASKS,
@@ -220,6 +225,7 @@ def test_auto(
             CumulCostComputer(),
             ScheduledTasksComputer(),
             WeightedSumStartEndObjectiveComputer(),
+            NbPreemptionsObjectiveComputer(),
             CustomComputer(custom_fn=custom_fn),
         ],
     )
@@ -304,10 +310,16 @@ def test_auto(
         raw_sol=RawSolution(
             task_variables={
                 "task-1": TaskVariable(
-                    start=1, end=4, mode=1, allocated={"worker1": set()}
+                    subtasks=[
+                        SubTaskVariable(start=1, end=4, allocated={"worker1": set()})
+                    ],
+                    mode=1,
                 ),
                 "task-2": TaskVariable(
-                    start=6, end=10, mode=0, allocated={"worker2": set()}
+                    subtasks=[
+                        SubTaskVariable(start=6, end=10, allocated={"worker2": set()})
+                    ],
+                    mode=0,
                 ),
             }
         ),
@@ -564,6 +576,7 @@ def test_auto_optional_tasks(
             ScheduledTasksComputer(),
             WeightedSumStartEndObjectiveComputer(),
             CustomComputer(custom_fn=custom_fn),
+            NbPreemptionsObjectiveComputer(),
         ],
     )
     # prepare solver
@@ -572,7 +585,7 @@ def test_auto_optional_tasks(
     def custom_objective_factory(
         solver: GenericSchedulingAutoCpSatImplSolver,
     ) -> LinearExprT:
-        return -solver.get_subtasks_sum_start_time_variable(problem.tasks_list)
+        return -solver.get_tasks_subset_sum_start_time_variable(problem.tasks_list)
 
     exactly_one_unary_resource_per_task = objective in [
         Objective.NB_UNARY_RESOURCES_USED,
@@ -644,10 +657,16 @@ def test_auto_optional_tasks(
         raw_sol=RawSolution(
             task_variables={
                 "task-1": TaskVariable(
-                    start=1, end=4, mode=1, allocated={"worker1": set()}
+                    subtasks=[
+                        SubTaskVariable(start=1, end=4, allocated={"worker1": set()})
+                    ],
+                    mode=1,
                 ),
                 "task-2": TaskVariable(
-                    start=6, end=10, mode=0, allocated={"worker2": set()}
+                    subtasks=[
+                        SubTaskVariable(start=6, end=10, allocated={"worker2": set()})
+                    ],
+                    mode=0,
                 ),
             }
         ),
