@@ -1804,11 +1804,12 @@ class GenericSchedulingAutoCpSolver(
                         start = 0
                         end = 1
                     else:
-                        if not solution_value_fn(
-                            self.get_subtask_is_present_variable(
-                                task=task, i_subtask=i_subtask
-                            )
-                        ):
+                        is_present_subtask_var = self.get_subtask_is_present_variable(
+                            task=task, i_subtask=i_subtask
+                        )
+                        if not isinstance(
+                            is_present_subtask_var, bool
+                        ) and solution_value_fn(is_present_subtask_var):
                             # subtask absent
                             continue
                         start = solution_value_fn(
