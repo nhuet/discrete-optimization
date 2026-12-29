@@ -12,6 +12,9 @@ from discrete_optimization.generic_tasks_tools.solvers.cp.base.cumulative_resour
 from discrete_optimization.generic_tasks_tools.solvers.cp.base.resource_usage_by_unary import (
     ResourceUsageByUnaryResourceCpSolver,
 )
+from discrete_optimization.generic_tasks_tools.solvers.cp.optal.allocation_preemptive import (
+    MultimodeAllocationPreemptiveOptalSolver,
+)
 from discrete_optimization.generic_tasks_tools.solvers.cp.optal.cumulative_resource import (
     CumulativeResourceSchedulingOptalSolver,
 )
@@ -21,6 +24,7 @@ class ResourceUsageByUnaryResourceOptalSolver(
     ResourceUsageByUnaryResourceCpSolver[
         Task, CumulativeResource, OtherCalendarResource, UnaryResource
     ],
+    MultimodeAllocationPreemptiveOptalSolver[Task, UnaryResource],
     CumulativeResourceSchedulingOptalSolver[
         Task, CumulativeResource, OtherCalendarResource
     ],

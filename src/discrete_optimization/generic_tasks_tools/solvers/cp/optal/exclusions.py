@@ -11,8 +11,8 @@ from discrete_optimization.generic_tasks_tools.exclusions import (
 from discrete_optimization.generic_tasks_tools.solvers.cp.base.exclusions import (
     ExclusionCpSolver,
 )
-from discrete_optimization.generic_tasks_tools.solvers.cp.optal.multimode_scheduling import (
-    MultimodeSchedulingOptalSolver,
+from discrete_optimization.generic_tasks_tools.solvers.cp.optal.multimode_preemptive import (
+    MultimodePreemptiveOptalSolver,
 )
 
 logger = logging.getLogger(__name__)
@@ -20,6 +20,6 @@ logger = logging.getLogger(__name__)
 
 class ExclusionOptalSolver(
     ExclusionCpSolver[Task, ExclusionResource],
-    MultimodeSchedulingOptalSolver[Task],
+    MultimodePreemptiveOptalSolver[Task],
     Generic[Task, ExclusionResource],
 ): ...

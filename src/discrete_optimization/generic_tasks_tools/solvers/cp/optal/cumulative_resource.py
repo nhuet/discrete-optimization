@@ -16,8 +16,8 @@ from discrete_optimization.generic_tasks_tools.solvers.cp.base.cumulative_resour
 from discrete_optimization.generic_tasks_tools.solvers.cp.optal.calendar_resource import (
     CalendarResourceOptalSolver,
 )
-from discrete_optimization.generic_tasks_tools.solvers.cp.optal.multimode_scheduling import (
-    MultimodeSchedulingOptalSolver,
+from discrete_optimization.generic_tasks_tools.solvers.cp.optal.multimode_preemptive import (
+    MultimodePreemptiveOptalSolver,
 )
 
 
@@ -26,7 +26,7 @@ class CumulativeResourceSchedulingOptalSolver(
         Task, CumulativeResource, OtherCalendarResource
     ],
     CalendarResourceOptalSolver[Task, Resource],
-    MultimodeSchedulingOptalSolver[Task],
+    MultimodePreemptiveOptalSolver[Task],
     Generic[Task, CumulativeResource, OtherCalendarResource],
 ):
     """Base class for solvers dealing with scheduling problems handling cumulative resources."""

@@ -98,10 +98,14 @@ class GenericSchedulingOptalSolver(
 
     """
 
-    def get_task_unary_resource_is_present_variable(
-        self, task: Task, unary_resource: UnaryResource
+    def get_subtask_unary_resource_is_present_variable(
+        self, task: Task, unary_resource: UnaryResource, i_subtask: int
     ) -> LinearExpr:
-        itv: cp.IntervalVar = self.get_task_unary_resource_interval(
-            task=task, unary_resource=unary_resource
-        )
-        return itv.presence()
+        try:
+            itv: cp.IntervalVar = self.get_subtask_unary_resource_interval(
+                task=task, unary_resource=unary_resource, i_subtask=i_subtask
+            )
+        except KeyError:
+            return 0
+        else:
+            return itv.presence()

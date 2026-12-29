@@ -5,12 +5,14 @@ from discrete_optimization.generic_tasks_tools.base import Task
 from discrete_optimization.generic_tasks_tools.solvers.cp.base.no_overlap import (
     NoOverlapCpSolver,
 )
-from discrete_optimization.generic_tasks_tools.solvers.cp.optal.scheduling import (
-    SchedulingOptalSolver,
+from discrete_optimization.generic_tasks_tools.solvers.cp.optal.preemptive import (
+    SchedulingPreemptiveOptalSolver,
 )
 
 
-class NoOverlapOptalSolver(NoOverlapCpSolver[Task], SchedulingOptalSolver[Task]):
+class NoOverlapOptalSolver(
+    NoOverlapCpSolver[Task], SchedulingPreemptiveOptalSolver[Task]
+):
     """Mixin for optal solvers dealing with scheduling problems with no overlap constraints between set of tasks"""
 
     ...
