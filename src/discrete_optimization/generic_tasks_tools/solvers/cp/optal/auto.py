@@ -295,17 +295,19 @@ class GenericSchedulingAutoOptalSolver(
                                 subtask_mode_interval,
                                 self.problem.get_min_timelag_between_subtasks(task),
                             )
-                    # add min-duration constraint for first subtask, only if preempted ie next subtask is present
-                    if self.nb_subtasks[task] > 1 and not self.no_scheduling:
-                        self.cp_model.implies(
-                            self.modes_intervals[(task, 1, mode)].presence(),
-                            self.modes_intervals[(task, 0, mode)].length()
-                            >= self.problem.get_min_duration_per_subtask(task),
-                        )
 
                     # subtask interval must be one of the mode subtask intervals
                     subtask_interval.alternative(
                         self.modes_intervals[task, i_subtask, mode] for mode in modes
+                    )
+
+            # add min-duration constraint for first subtask, only if preempted ie next subtask is present
+            if self.nb_subtasks[task] > 1 and len(modes) > 1 and not self.no_scheduling:
+                for mode in modes:
+                    self.cp_model.implies(
+                        self.modes_intervals[(task, 1, mode)].presence(),
+                        self.modes_intervals[(task, 0, mode)].length()
+                        >= self.problem.get_min_duration_per_subtask(task),
                     )
 
             if len(modes) > 1:
