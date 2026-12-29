@@ -549,7 +549,7 @@ def test_auto_optional_tasks(objective, caplog, optal_preview_only):
     def custom_objective_factory(
         solver: GenericSchedulingAutoOptalImplSolver,
     ) -> LinearExpr:
-        return -solver.get_subtasks_sum_start_time_variable(problem.tasks_list)
+        return -solver.get_tasks_subset_sum_start_time_variable(problem.tasks_list)
 
     exactly_one_unary_resource_per_task = objective in [
         Objective.NB_UNARY_RESOURCES_USED,
