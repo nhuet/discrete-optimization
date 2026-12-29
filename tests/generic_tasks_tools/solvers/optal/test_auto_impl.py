@@ -41,6 +41,9 @@ from discrete_optimization.generic_tasks_tools.objectives.makespan import (
 from discrete_optimization.generic_tasks_tools.objectives.mode_cost import (
     ModeCostComputer,
 )
+from discrete_optimization.generic_tasks_tools.objectives.preemptive import (
+    NbPreemptionsObjectiveComputer,
+)
 from discrete_optimization.generic_tasks_tools.objectives.resource_levels import (
     CalendarRenewableResourceLevelObjectiveComputer,
     NonRenewableResourceLevelObjectiveComputer,
@@ -71,6 +74,7 @@ from discrete_optimization.generic_tasks_tools.solvers.cp.optal.auto_impl import
 from discrete_optimization.generic_tools.callbacks.early_stoppers import (
     NbIterationStopper,
 )
+from discrete_optimization.generic_tools.cp_tools import ParametersCp
 from discrete_optimization.generic_tools.do_problem import (
     ModeOptim,
     ObjectiveHandling,
@@ -628,6 +632,104 @@ def test_auto_optional_tasks(objective, caplog, optal_preview_only):
         elif isinstance(objective, list):
             assert kpi[Objective.NB_TASKS_ALLOCATED] == 2
             assert kpi[Objective.MAKESPAN] == 9
+
+
+@pytest.mark.parametrize("min_duration_per_subtask", [1, 3])
+@pytest.mark.parametrize("min_timelag_between_subtasks", [0, 3])
+@pytest.mark.parametrize("optional_tasks", [False, True])
+def test_auto_preemptive(
+    min_duration_per_subtask,
+    optional_tasks,
+    min_timelag_between_subtasks,
+    caplog,
+):
+    problem = GenericSchedulingImplProblem(
+        horizon=24,
+        durations_per_mode={
+            "task-1": {
+                0: 4,
+                1: 6,
+            },
+            "task-2": {
+                0: 4,
+            },
+        },
+        nb_max_preemptions={
+            "task-1": 2,
+            "task-2": 0,
+        },
+        min_duration_per_subtask={"task-1": min_duration_per_subtask},
+        min_timelag_between_subtasks={"task-1": min_timelag_between_subtasks},
+        resource_consumptions={
+            "task-1": {
+                0: {
+                    "non_renewable_resource": 1,
+                    "worker": 1,
+                },
+                1: {
+                    "non_renewable_resource": 1,
+                    "worker": 1,
+                },
+            },
+            "task-2": {
+                0: {
+                    "cumulative_resource": 2,
+                },
+            },
+        },
+        successors={"task-1": {"task-2"}},
+        optional_tasks={"task-2"} if optional_tasks else set(),
+        unary_resources={"worker1", "worker2"},
+        unary_resources_availabilities={
+            "worker1": [(2, 8)],
+            "worker2": [(6, 36)],
+        },
+        unary_resource_consumptions_dependent={
+            "task-1": {
+                0: {"cumulative_resource": {"worker1": 3, "worker2": 2}},
+                1: {"cumulative_resource": {"worker1": 2, "worker2": 1}},
+            }
+        },
+        non_skill_cumulative_resources={
+            "cumulative_resource": [
+                (2, 6, 2),
+                (6, 10, 1),
+                (10, 24, 2),
+            ],
+        },
+        skills={"worker"},
+        unary_resources_skills={"worker1": {"worker": 1}, "worker2": {"worker": 1}},
+        non_renewable_resources={
+            "non_renewable_resource": 1,
+        },
+        forbidden_intervals={"task-1": [(6, 8)]},
+        list_objective_computer=[
+            MakespanObjectiveComputer(),
+            NbPreemptionsObjectiveComputer(),
+        ],
+    )
+
+    solver = GenericSchedulingAutoOptalImplSolver(
+        problem=problem,
+    )
+    solver.init_model()
+
+    # solve
+    res = solver.solve(
+        parameters_cp=ParametersCp.default(),
+    )
+
+    # check objective
+    if min_duration_per_subtask <= 2 and min_timelag_between_subtasks <= 2:
+        if optional_tasks:
+            assert solver.get_current_best_internal_objective_value() == 10 + 1
+        else:
+            assert solver.get_current_best_internal_objective_value() == 14 + 1
+    else:
+        if optional_tasks:
+            assert solver.get_current_best_internal_objective_value() == 11 + 1
+        else:
+            assert solver.get_current_best_internal_objective_value() == 15 + 1
 
 
 def test_auto_optional_tasks_with_resource_blocking(optal_preview_only):
